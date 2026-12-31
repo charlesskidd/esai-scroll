@@ -175,3 +175,26 @@ h1.title{font-family:var(--serif);font-size:34px;line-height:1.08;letter-spacing
 }
 
 @media(min-width:700px){.left-side>p{font-size:27px}}
+
+
+/* Baca Lengkap: comfortable long-form reading */
+.detail p{font-size:16.5px;line-height:1.76;margin:0 0 18px}
+.deep-body p{font-size:17px;line-height:1.78;margin:0 0 20px;color:var(--ink)}
+.deep-body strong{font-weight:700}
+.deep-loading{font-size:13px!important;color:var(--muted)!important;font-style:italic}
+.detail .hook{line-height:1.6}
+.insights li{font-size:14.5px;line-height:1.65;padding-top:13px;padding-bottom:13px}
+.apply-box{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));border-left:4px solid var(--accent);border-radius:14px;padding:14px 16px;margin:0 0 8px}
+.apply-box p{margin:0;font-size:15.5px;line-height:1.74}
+.source-btn{margin-top:22px;padding:15px 16px;font-size:15px}
+.source-label{font-size:12px;color:var(--muted);text-align:center;margin-top:7px;overflow-wrap:anywhere}
+.related{display:grid;gap:10px}
+.related-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;padding:13px 15px;border:1px solid var(--line);border-radius:14px;background:var(--chip);color:var(--ink);cursor:pointer}
+.related-card:hover,.related-card:focus-visible{border-color:var(--accent)}
+.related-type{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.related-title{font-family:var(--serif);font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.related-sub{font-size:12.5px;color:var(--muted)}
+@media(min-width:700px){
+ .sheet{max-width:720px;margin:0 auto}
+ .deep-body p{font-size:17.5px}
+}

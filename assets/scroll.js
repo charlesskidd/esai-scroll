@@ -225,7 +225,40 @@ function closeSheet(){
  if(lastFocus&&document.contains(lastFocus))lastFocus.focus({preventScroll:true});
  else feed.focus({preventScroll:true});
 }
-function detail(x){
+let deepData=null, deepPromise=null, detailSeq=0, sheetItem=null;
+function loadDeep(){
+ if(deepData)return Promise.resolve(deepData);
+ if(!deepPromise)deepPromise=fetch('data/essays-deep.json?v=deep1').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(d=>{deepData=d;return d;}).catch(e=>{deepPromise=null;console.warn('Bacaan mendalam belum dapat dimuat',e);return null;});
+ return deepPromise;
+}
+const normText = s => fold(s).replace(/[^\p{L}\p{N}]+/gu,'');
+function rich(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');}
+function uniqueInsights(x,list){
+ const quote=normText(x.hook), seen=new Set(), out=[];
+ for(const t of list||[]){
+   const n=normText(t);
+   if(!n||seen.has(n))continue;
+   if(quote&&n===quote)continue;
+   seen.add(n);out.push(t);
+ }
+ return out;
+}
+function relatedFor(x){
+ const au=fold(x.author), cat=x.category, tags=new Set(x.tags||[]);
+ const scored=[];
+ for(const y of items){
+   if(y.id===x.id)continue;
+   let s=0;
+   if(au&&fold(y.author)===au)s+=5;
+   if(cat&&y.category===cat)s+=2;
+   for(const t of y.tags||[])if(tags.has(t))s+=1;
+   if(y.type===x.type)s+=0.5;
+   if(s>=1)scored.push([s,y]);
+ }
+ scored.sort((a,b)=>b[0]-a[0]||(b[1].featured?1:0)-(a[1].featured?1:0));
+ return scored.slice(0,3).map(v=>v[1]);
+}
+function detailHTML(x,deep){
  let h='<div class="detail"><div class="meta"><span class="badge">'+esc(TYPE[x.type])+'</span><span>'+esc(x.category)+'</span></div>'+
  '<h3 class="detail-title">'+esc(x.title_id)+'</h3><div class="detail-author">'+
  (x.title_orig!==x.title_id?esc(x.title_orig)+'<br>':'')+
@@ -233,14 +266,38 @@ function detail(x){
  esc([x.author,year(x)].filter(Boolean).join(' · '))+
  (x.meta.length?'<br>'+esc(x.meta.join(' · ')):'')+'</div>';
  if(x.hook&&x.type==='buku')h+='<p class="hook">'+esc(x.hook)+'</p>';
- h+='<p>'+esc(x.summary)+'</p>';
- if(x.insights.length)h+='<h3>Wawasan Utama</h3><ul class="insights">'+x.insights.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul>';
- for(const a of x.alternate_summaries||[])h+='<h3>Catatan dari '+esc(cols.get(a.collection)?.name||'koleksi lain')+'</h3><p>'+esc(a.summary)+'</p>';
+ const enriched=deep&&Array.isArray(deep.paragraphs)&&deep.paragraphs.length;
+ if(enriched){
+   h+='<div class="deep-body">'+deep.paragraphs.map(p=>'<p>'+rich(p)+'</p>').join('')+'</div>';
+ }else{
+   h+='<p>'+esc(x.summary)+'</p>';
+   if(x.type==='esai'&&!deepData)h+='<p class="deep-loading" role="status">Memuat bacaan mendalam…</p>';
+ }
+ const insights=uniqueInsights(x,enriched&&deep.takeaways&&deep.takeaways.length?deep.takeaways:x.insights);
+ if(insights.length)h+='<h3>Wawasan Utama</h3><ul class="insights">'+insights.map(p=>'<li>'+rich(p)+'</li>').join('')+'</ul>';
+ if(enriched&&deep.application)h+='<h3>Penerapan Praktis</h3><div class="apply-box"><p>'+rich(deep.application)+'</p></div>';
+ if(!enriched)for(const a of x.alternate_summaries||[])h+='<h3>Catatan dari '+esc(cols.get(a.collection)?.name||'koleksi lain')+'</h3><p>'+esc(a.summary)+'</p>';
  h+='<div class="tags">'+x.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>';
- h+='<h3>Sumber</h3><a class="primary" href="'+safeURL(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_label)+' ↗</a>';
+ if(x.source_url)h+='<a class="primary source-btn" href="'+safeURL(x.source_url)+'" target="_blank" rel="noopener noreferrer">Buka Sumber Asli ↗</a><div class="source-label">'+esc(x.source_label||domain(x.source_url))+'</div>';
  for(const a of x.alternate_sources||[])h+='<a class="secondary" href="'+safeURL(a.url)+'" target="_blank" rel="noopener noreferrer">'+esc(a.label)+' ↗</a>';
+ const rel=relatedFor(x);
+ if(rel.length)h+='<h3>Bacaan Terkait</h3><div class="related">'+rel.map(y=>'<button type="button" class="related-card" data-related="'+esc(y.id)+'"><span class="related-type">'+esc(TYPE[y.type])+'</span><span class="related-title">'+esc(y.title_id)+'</span><span class="related-sub">'+esc([y.author,year(y)].filter(Boolean).join(' · '))+'</span></button>').join('')+'</div>';
  h+='<div class="collection-links">'+x.collections.map(c=>{const col=cols.get(c);return col?'<a href="'+safeURL(col.url)+'" target="_blank" rel="noopener noreferrer">Koleksi: '+esc(col.name)+' ↗</a>':'';}).join('')+'</div></div>';
- openSheet('Baca Lengkap',h);
+ return h;
+}
+function detail(x){
+ const seq=++detailSeq;
+ sheetItem=x;
+ const deep=deepData?deepData[x.id]:null;
+ openSheet('Baca Lengkap',detailHTML(x,deep));
+ if(x.type==='esai'&&!deepData){
+   loadDeep().then(d=>{
+     if(seq!==detailSeq||overlay.hidden||sheetItem!==x)return;
+     const top=body.scrollTop;
+     body.innerHTML=detailHTML(x,d?d[x.id]:null);
+     body.scrollTop=top;
+   });
+ }
 }
 async function copy(x){
  const text=[x.title_id+' — '+x.author,x.summary,...(x.insights.length?x.insights.map(p=>'• '+p):[]),x.source_url].join('\n\n');
@@ -338,6 +395,7 @@ $('#menuBtn').onclick=menu;
 $('#closeBtn').onclick=closeSheet;
 overlay.addEventListener('click',e=>{if(e.target===overlay)closeSheet();});
 body.addEventListener('click',e=>{
+ const r=e.target.closest('[data-related]');if(r){const y=byId.get(r.dataset.related);if(y)detail(y);return;}
  const j=e.target.closest('[data-jump]');if(j){jump(j.dataset.jump);return;}
  const c=e.target.closest('[data-collection]');if(c){tab='semua';filters=emptyFilters();filters.source=c.dataset.collection;closeSheet();refresh();}
 });
@@ -395,6 +453,8 @@ async function init(){
    const counts={};items.forEach(x=>counts[x.type]=(counts[x.type]||0)+1);
    $('#totalInfo').innerHTML='<strong>'+num(items.length)+' bacaan</strong><br>'+Object.entries(TYPE).filter(([k])=>counts[k]).map(([k,v])=>num(counts[k])+' '+v.toLowerCase()).join(' · ');
    document.documentElement.dataset.ready='true';
+   const prefetch=()=>loadDeep();
+   if('requestIdleCallback' in window)requestIdleCallback(prefetch,{timeout:4000});else setTimeout(prefetch,1500);
  }catch(e){
    console.error(e);feed.innerHTML='<div class="empty"><h1>Pustaka belum dapat dimuat</h1><p>Periksa koneksi lalu coba lagi.</p><button class="secondary" style="max-width:200px" onclick="location.reload()">Coba lagi</button></div>';
  }
