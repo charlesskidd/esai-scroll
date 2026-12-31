@@ -228,7 +228,7 @@ function closeSheet(){
 let deepData=null, deepPromise=null, detailSeq=0, sheetItem=null;
 function loadDeep(){
  if(deepData)return Promise.resolve(deepData);
- if(!deepPromise)deepPromise=fetch('data/essays-deep.json?v=deep1').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(d=>{deepData=d;return d;}).catch(e=>{deepPromise=null;console.warn('Bacaan mendalam belum dapat dimuat',e);return null;});
+ if(!deepPromise)deepPromise=fetch('data/essays-deep.json?v=deep2').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(d=>{deepData=d;return d;}).catch(e=>{deepPromise=null;console.warn('Bacaan mendalam belum dapat dimuat',e);return null;});
  return deepPromise;
 }
 const normText = s => fold(s).replace(/[^\p{L}\p{N}]+/gu,'');
@@ -271,7 +271,7 @@ function detailHTML(x,deep){
    h+='<div class="deep-body">'+deep.paragraphs.map(p=>'<p>'+rich(p)+'</p>').join('')+'</div>';
  }else{
    h+='<p>'+esc(x.summary)+'</p>';
-   if(x.type==='esai'&&!deepData)h+='<p class="deep-loading" role="status">Memuat bacaan mendalam…</p>';
+   if((x.type==='esai'||x.type==='buku')&&!deepData)h+='<p class="deep-loading" role="status">Memuat bacaan mendalam…</p>';
  }
  const insights=uniqueInsights(x,enriched&&deep.takeaways&&deep.takeaways.length?deep.takeaways:x.insights);
  if(insights.length)h+='<h3>Wawasan Utama</h3><ul class="insights">'+insights.map(p=>'<li>'+rich(p)+'</li>').join('')+'</ul>';
@@ -290,7 +290,7 @@ function detail(x){
  sheetItem=x;
  const deep=deepData?deepData[x.id]:null;
  openSheet('Baca Lengkap',detailHTML(x,deep));
- if(x.type==='esai'&&!deepData){
+ if((x.type==='esai'||x.type==='buku')&&!deepData){
    loadDeep().then(d=>{
      if(seq!==detailSeq||overlay.hidden||sheetItem!==x)return;
      const top=body.scrollTop;
