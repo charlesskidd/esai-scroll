@@ -258,6 +258,20 @@ function relatedFor(x){
  scored.sort((a,b)=>b[0]-a[0]||(b[1].featured?1:0)-(a[1].featured?1:0));
  return scored.slice(0,3).map(v=>v[1]);
 }
+// Pecah teks panjang menjadi paragraf tanpa memotong kalimat.
+function readingParagraphs(text){
+ const out=[];
+ for(const line of String(text||'').trim().split(/\r?\n/).map(v=>v.trim()).filter(Boolean)){
+  if(line.length<=320){out.push(line);continue;}
+  let cur='',count=0;
+  for(const sentence of line.split(/(?<=[.!?…])\s+/)){
+   cur+=(cur?' ':'')+sentence;count++;
+   if(count>=3||(count>=2&&cur.length>=180)||cur.length>=260){out.push(cur);cur='';count=0;}
+  }
+  if(cur)out.push(cur);
+ }
+ return out.map(v=>'<p>'+esc(v)+'</p>').join('');
+}
 function detailHTML(x,deep){
  let h='<div class="detail"><div class="meta"><span class="badge">'+esc(TYPE[x.type])+'</span><span>'+esc(x.category)+'</span></div>'+
  '<h3 class="detail-title">'+esc(x.title_id)+'</h3><div class="detail-author">'+
@@ -270,15 +284,15 @@ function detailHTML(x,deep){
  if(enriched){
    h+='<div class="deep-body">'+deep.paragraphs.map(p=>'<p>'+rich(p)+'</p>').join('')+'</div>';
  }else{
-   h+='<p>'+esc(x.summary)+'</p>';
+   h+=readingParagraphs(x.summary);
    if((x.type==='esai'||x.type==='buku')&&!deepData)h+='<p class="deep-loading" role="status">Memuat bacaan mendalam…</p>';
  }
  const insights=uniqueInsights(x,enriched&&deep.takeaways&&deep.takeaways.length?deep.takeaways:x.insights);
  if(insights.length)h+='<h3>Wawasan Utama</h3><ul class="insights">'+insights.map(p=>'<li>'+rich(p)+'</li>').join('')+'</ul>';
  if(enriched&&deep.application)h+='<h3>Penerapan Praktis</h3><div class="apply-box"><p>'+rich(deep.application)+'</p></div>';
- if(!enriched)for(const a of x.alternate_summaries||[])h+='<h3>Catatan dari '+esc(cols.get(a.collection)?.name||'koleksi lain')+'</h3><p>'+esc(a.summary)+'</p>';
+ if(!enriched)for(const a of x.alternate_summaries||[])h+='<h3>Catatan dari '+esc(cols.get(a.collection)?.name||'koleksi lain')+'</h3>'+readingParagraphs(a.summary);
  h+='<div class="tags">'+x.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>';
- if(x.source_url)h+='<a class="primary source-btn" href="'+safeURL(x.source_url)+'" target="_blank" rel="noopener noreferrer">Buka Sumber Asli ↗</a><div class="source-label">'+esc(x.source_label||domain(x.source_url))+'</div>';
+ if(x.source_url)h+='<a class="primary source-btn" href="'+safeURL(x.source_url)+'" target="_blank" rel="noopener noreferrer">Buka Sumber Asli ↗</a><div class="source-label">'+esc(x.source_label||domain(x.source_url))+'</div><button type="button" class="secondary detail-copy-link" data-detail-copy="'+safeURL(x.source_url)+'">Salin Tautan</button>';
  for(const a of x.alternate_sources||[])h+='<a class="secondary" href="'+safeURL(a.url)+'" target="_blank" rel="noopener noreferrer">'+esc(a.label)+' ↗</a>';
  const rel=relatedFor(x);
  if(rel.length)h+='<h3>Bacaan Terkait</h3><div class="related">'+rel.map(y=>'<button type="button" class="related-card" data-related="'+esc(y.id)+'"><span class="related-type">'+esc(TYPE[y.type])+'</span><span class="related-title">'+esc(y.title_id)+'</span><span class="related-sub">'+esc([y.author,year(y)].filter(Boolean).join(' · '))+'</span></button>').join('')+'</div>';
@@ -467,4 +481,16 @@ async function init(){
  }
 }
 init();
+
+document.addEventListener('click',async function(e){
+ const b=e.target.closest&&e.target.closest('[data-detail-copy]');
+ if(!b)return;
+ const url=b.getAttribute('data-detail-copy');
+ let ok=false;
+ try{await navigator.clipboard.writeText(url);ok=true;}catch(err){
+  const ta=document.createElement('textarea');ta.value=url;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy');}catch(_){}ta.remove();
+ }
+ toast(ok?'Tautan disalin':'Gagal menyalin tautan');
+});
 })();

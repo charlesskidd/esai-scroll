@@ -198,3 +198,12 @@ h1.title{font-family:var(--serif);font-size:34px;line-height:1.08;letter-spacing
  .sheet{max-width:720px;margin:0 auto}
  .deep-body p{font-size:17.5px}
 }
+
+.detail .insights{gap:12px}
+.detail .insights li{font-size:16px;line-height:1.75}
+.detail .hook{font-size:16px;line-height:1.75}
+@media(max-height:700px){
+ .summary{font-size:15px;line-height:1.7}
+}
+.detail .detail-copy-link{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:14px;cursor:pointer;min-height:42px}
+.detail .detail-copy-link{display:block;width:100%;margin-top:8px}
