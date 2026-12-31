@@ -449,6 +449,13 @@ async function init(){
    items.forEach(x=>{byId.set(x.id,x);x._search=fold([x.title_id,x.title_orig,x.author,x.category,x.summary,x.hook,...(x.tags||[]),...(x.insights||[]),...(x.aliases||[]),...(x.meta||[])].join(' '));});
    saved=new Set([...saved].filter(id=>byId.has(id)));updateSaved();
    let id='';try{id=decodeURIComponent(location.hash.slice(1));}catch{}
+   const params=new URLSearchParams(location.search);
+   const initialQuery=(params.get('q')||'').trim();
+   if(!byId.has(id)&&initialQuery){
+     filters.q=initialQuery;
+     const kind=params.get('jenis');
+     if(kind==='esai'||kind==='buku')filters.type=kind;
+   }
    build(byId.has(id)?id:null);
    const counts={};items.forEach(x=>counts[x.type]=(counts[x.type]||0)+1);
    $('#totalInfo').innerHTML='<strong>'+num(items.length)+' bacaan</strong><br>'+Object.entries(TYPE).filter(([k])=>counts[k]).map(([k,v])=>num(counts[k])+' '+v.toLowerCase()).join(' · ');
