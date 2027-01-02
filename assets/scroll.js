@@ -108,20 +108,15 @@ function cardHTML(x,i){
  const isSaved=saved.has(x.id);
  return '<div class="card-top"><span class="brand-mini"><img src="assets/favicon.svg" alt="" width="25" height="25">Esai Scroll</span><span class="counter">'+num(i+1)+' / '+num(list.length)+'</span></div>'+
  '<div class="content"><div class="meta"><span class="badge">'+esc(TYPE[x.type])+'</span>'+(y?'<span>'+esc((x.collections[0]==='0f64efff')?'Peristiwa '+y:y)+'</span>':'')+(x.featured?'<span class="featured">★ Pilihan</span>':'')+'</div>'+
- '<h1 class="title'+size+'">'+esc(x.title_id)+'</h1>'+
+ '<h1 data-action="detail" tabindex="0" class="title'+size+'">'+esc(x.title_id)+'</h1>'+
  (x.title_orig&&x.title_orig!==x.title_id?'<p class="original">'+esc(x.title_orig)+'</p>':'<div style="height:5px"></div>')+
  '<div class="author"><span class="avatar" aria-hidden="true">'+esc(initials(x.author))+'</span><div><div class="author-name">'+esc(x.author)+'</div><div class="author-sub">'+esc(sub||'')+'</div></div></div>'+
  (x.hook?'<p class="hook">'+esc(x.hook)+'</p>':'')+
- '<p class="summary">'+esc(x.summary)+'</p>'+
+ '<p class="summary" data-action="detail">'+esc(x.summary)+'</p>'+
  '<div class="tags">'+x.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>'+
- '<button type="button" class="read-more" data-action="detail">Baca Lengkap →</button></div>'+
- '<div class="rail">'+
- '<button type="button" class="action" data-action="save" aria-label="Simpan bacaan" aria-pressed="'+isSaved+'"><span class="circle">'+icon('heart')+'</span>'+(isSaved?'Tersimpan':'Simpan')+'</button>'+
- '<button type="button" class="action" data-action="detail" aria-label="Baca Lengkap"><span class="circle">'+icon('book')+'</span>Lengkap</button>'+
- '<button type="button" class="action" data-action="copy" aria-label="Salin ringkasan dan tautan"><span class="circle">'+icon('copy')+'</span>Salin</button>'+
- '<a class="action" href="'+safeURL(x.source_url)+'" target="_blank" rel="noopener noreferrer" aria-label="Buka sumber asli"><span class="circle">'+icon('external')+'</span>Asli</a>'+
- '<button type="button" class="action" data-action="random" aria-label="Bacaan acak"><span class="circle">'+icon('shuffle')+'</span>Acak</button>'+
- '</div><div class="card-bottom"><span class="source-domain">'+esc(domain(x.source_url))+'</span><span class="hint">'+(i===list.length-1?'Akhir daftar':'Geser ke atas ↑')+'</span></div>';
+ '<span class="two-hint">Ketuk teks untuk membaca lengkap</span>'+
+ '<div class="two-actions"><a class="two-read" href="'+safeURL(x.source_url)+'" target="_blank" rel="noopener noreferrer">Baca</a><button type="button" data-detail-copy="'+safeURL(x.source_url)+'">Salin Tautan</button></div></div>'+
+ '<div class="card-bottom"><span class="source-domain">'+esc(domain(x.source_url))+'</span><span class="hint">'+(i===list.length-1?'Akhir daftar':'Geser ke atas ↑')+'</span></div>';
 }
 function fit(el){
  if(!el||!el.firstElementChild)return;
@@ -201,13 +196,7 @@ function selectTab(t){ filters.saved=false;
  refresh();
 }
 function resetAll(){tab='semua';filters=emptyFilters();refresh();}
-function updateSaved(){
- $('#savedCount').textContent=num(saved.size);
- $$('.slide[data-id]').forEach(el=>{
-   const b=el.querySelector('[data-action="save"]');if(!b)return;
-   const yes=saved.has(el.dataset.id);b.setAttribute('aria-pressed',String(yes));b.lastChild.textContent=yes?'Tersimpan':'Simpan';
- });
-}
+function updateSaved(){}
 function toggleSave(x){
  if(saved.has(x.id)){saved.delete(x.id);toast('Dihapus dari Simpanan');}
  else{saved.add(x.id);toast('Disimpan di perangkat ini');}
@@ -292,11 +281,10 @@ function detailHTML(x,deep){
  if(enriched&&deep.application)h+='<h3>Penerapan Praktis</h3><div class="apply-box"><p>'+rich(deep.application)+'</p></div>';
  if(!enriched)for(const a of x.alternate_summaries||[])h+='<h3>Catatan dari '+esc(cols.get(a.collection)?.name||'koleksi lain')+'</h3>'+readingParagraphs(a.summary);
  h+='<div class="tags">'+x.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>';
- if(x.source_url)h+='<a class="primary source-btn" href="'+safeURL(x.source_url)+'" target="_blank" rel="noopener noreferrer">Buka Sumber Asli ↗</a><div class="source-label">'+esc(x.source_label||domain(x.source_url))+'</div><button type="button" class="secondary detail-copy-link" data-detail-copy="'+safeURL(x.source_url)+'">Salin Tautan</button>';
- for(const a of x.alternate_sources||[])h+='<a class="secondary" href="'+safeURL(a.url)+'" target="_blank" rel="noopener noreferrer">'+esc(a.label)+' ↗</a>';
+ if(x.source_url)h+='<div class="two-actions"><a class="two-read" href="'+safeURL(x.source_url)+'" target="_blank" rel="noopener noreferrer">Baca</a><button type="button" class="secondary detail-copy-link" data-detail-copy="'+safeURL(x.source_url)+'">Salin Tautan</button></div>';
  const rel=relatedFor(x);
  if(rel.length)h+='<h3>Bacaan Terkait</h3><div class="related">'+rel.map(y=>'<button type="button" class="related-card" data-related="'+esc(y.id)+'"><span class="related-type">'+esc(TYPE[y.type])+'</span><span class="related-title">'+esc(y.title_id)+'</span><span class="related-sub">'+esc([y.author,year(y)].filter(Boolean).join(' · '))+'</span></button>').join('')+'</div>';
- h+='<div class="collection-links">'+x.collections.map(c=>{const col=cols.get(c);return col?'<a href="'+safeURL(col.url)+'" target="_blank" rel="noopener noreferrer">Koleksi: '+esc(col.name)+' ↗</a>':'';}).join('')+'</div></div>';
+ h+='</div>';
  return h;
 }
 function detail(x){
@@ -404,7 +392,6 @@ function applyTheme(t){
 }
 $('#themeBtn').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';applyTheme(t);store.set('esai-scroll-theme',t);};
 $('#filterBtn').onclick=()=>{if(items.length)filterSheet();};
-$('#savedBtn').onclick=savedSheet;
 $('#menuBtn').onclick=menu;
 $('#closeBtn').onclick=closeSheet;
 overlay.addEventListener('click',e=>{if(e.target===overlay)closeSheet();});
@@ -416,6 +403,9 @@ body.addEventListener('click',e=>{
 $$('[data-tab]').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));
 $('#prevBtn').onclick=()=>go(current-1);
 $('#nextBtn').onclick=()=>go(current+1);
+feed.addEventListener('keydown',e=>{
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches('h1[data-action]')){e.preventDefault();e.stopPropagation();e.target.click();}
+});
 feed.addEventListener('click',e=>{
  const b=e.target.closest('[data-action]');if(!b)return;
  const el=b.closest('.slide'),x=el&&byId.get(el.dataset.id);if(!x)return;

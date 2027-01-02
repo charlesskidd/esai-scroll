@@ -207,3 +207,15 @@ h1.title{font-family:var(--serif);font-size:34px;line-height:1.08;letter-spacing
 }
 .detail .detail-copy-link{margin:0 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:14px;cursor:pointer;min-height:42px}
 .detail .detail-copy-link{display:block;width:100%;margin-top:8px}
+
+/* Dua tombol per kartu */
+.two-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin:14px 0 8px;box-sizing:border-box}
+.two-actions>*{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;box-sizing:border-box;margin:0;padding:9px 8px;border:1px solid var(--line,#cbd5e1);border-radius:10px;background:var(--bg,#fff);color:var(--ink,#172033);font:inherit;font-size:14px;font-weight:650;text-align:center;text-decoration:none;cursor:pointer}
+.two-actions>.two-read{background:var(--accent,#2563eb);border-color:var(--accent,#2563eb);color:#fff}
+[data-theme=dark] .two-actions>.two-read{color:#111827}
+.two-hint{display:block;font-size:13px;font-weight:400;opacity:.75;margin-top:7px;cursor:pointer}
+.content [data-action=detail],.content [data-act=detail]{cursor:pointer}
+
+.content{right:22px!important}
+.two-actions>*{color:var(--ink);background:var(--surface)}
+.two-actions>.two-read{background:var(--accent);color:var(--accent-ink)}
